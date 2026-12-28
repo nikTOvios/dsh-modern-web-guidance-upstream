@@ -1,0 +1,23 @@
+dsh-modern-web-guidance-upstream
+================================
+
+This repository contains:
+
+1. An unmodified copy of GoogleChrome's Modern Web Guidance npm package
+   (modern-web-guidance v1.0.4) — https://github.com/GoogleChrome/modern-web-guidance
+   (source repository: https://github.com/GoogleChrome/modern-web-guidance-src) —
+   under `upstream/modern-web-guidance/`.
+   Copyright Google LLC. Licensed under the Apache License, Version 2.0.
+   The upstream package includes its own LICENSE and THIRD_PARTY_NOTICES files.
+
+2. An adaptation layer for DeepSeek Harness (DSH) added by this project:
+   `index.js`, `cordis.patch.yml`, `package.json`, `skills/modern-web-guidance/SKILL.md`,
+   `test/`, `README.md`.
+   Also licensed under the Apache License, Version 2.0.
+
+Modifications: no upstream file was changed. The adapter is separate code that
+imports the upstream search module and invokes the upstream CLI locally with
+telemetry disabled, mapping its commands to DSH tools (`modern_web_search`,
+`modern_web_retrieve`, `modern_web_list`, `modern_web_legacy_scan`) and registering
+the bundled skills for DeepSeek Harness. The DSH-adapted `modern-web-guidance`
+skill instructions map the upstream `npx` command examples to those DSH tools.

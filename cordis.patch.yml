@@ -1,0 +1,15 @@
+# dsh-modern-web-guidance-upstream bundle patch: inserts the plugin row into
+# the DSH profile roster (applied as a profile bundle layer, `dsh.bundle.patch`,
+# over dsh-base).
+#
+# The row registers:
+#   - tools  modern_web_search / modern_web_retrieve / modern_web_list /
+#            modern_web_legacy_scan (all offline; upstream telemetry disabled);
+#   - skills modern-web-guidance (DSH-mapped instructions) and
+#            chrome-extensions (official instructions).
+#
+# The official Google Modern Web Guidance package is bundled verbatim under
+# ./upstream/modern-web-guidance (Apache-2.0, v1.0.4).
+- insert:
+    - id: modern-web-guidance-upstream
+      name: dsh-modern-web-guidance-upstream

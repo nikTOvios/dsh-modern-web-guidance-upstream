@@ -1,0 +1,42 @@
+{
+  "name": "dsh-modern-web-guidance-upstream",
+  "version": "0.1.0",
+  "description": "DSH port of GoogleChrome's Modern Web Guidance: the official v1.0.4 package, unmodified under upstream/, wrapped by a thin DSH adapter exposing offline search/retrieve/list/legacy-scan tools and skills.",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./package.json": "./package.json"
+  },
+  "engines": {
+    "node": "^22.19.0 || >=24.0.0",
+    "dsh": ">=0.3.0-rc.1 <0.5.0-0"
+  },
+  "dsh": {
+    "engines": {
+      "dsh": ">=0.3.0-rc.1 <0.5.0-0"
+    },
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "skills",
+    "upstream",
+    "README.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nikTOvios/dsh-modern-web-guidance-upstream.git"
+  },
+  "homepage": "https://github.com/nikTOvios/dsh-modern-web-guidance-upstream#readme",
+  "bugs": {
+    "url": "https://github.com/nikTOvios/dsh-modern-web-guidance-upstream/issues"
+  },
+  "keywords": ["dsh", "deepseek-harness", "modern-web-guidance", "google-chrome", "web", "skills"]
+}
