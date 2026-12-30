@@ -14,7 +14,8 @@
  * runtime (ELECTRON_RUN_AS_NODE=1 when hosted inside DSH Desktop).
  */
 import { spawn } from 'node:child_process'
-import { existsSync, readFileSync, unlinkSync } from 'node:fs'
+import { existsSync, readFileSync, statSync, unlinkSync, writeFileSync } from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -28,9 +29,12 @@ const MWG_GUIDES = path.join(MWG_DIR, 'gen', 'guides.json')
 const CHROME_EXT_DIR = path.join(SKILLS_ROOT, 'chrome-extensions')
 const CHROME_EXT_SKILL = path.join(CHROME_EXT_DIR, 'SKILL.md')
 const ADAPTED_MWG_SKILL = path.join(PLUGIN_ROOT, 'skills', 'modern-web-guidance', 'SKILL.md')
+const UPSTREAM_PACKAGE_JSON = path.join(UPSTREAM_ROOT, 'package.json')
+const CONFIG_FILENAME = '.mwgrc'
+const MAX_RETRIEVE_IDS = 20
 
 export const name = 'modern-web-guidance-upstream'
-export const version = '0.1.0'
+export const version = '0.2.0'
 
 function text(value) {
   return [{ type: 'text', text: String(value) }]
@@ -184,6 +188,232 @@ function getGuideIds() {
   return guideIdsCache
 }
 
+function readUpstreamVersion() {
+  try {
+    const pkg = JSON.parse(readFileSync(UPSTREAM_PACKAGE_JSON, 'utf8'))
+    return typeof pkg.version === 'string' && pkg.version ? pkg.version : 'unknown'
+  } catch {
+    return 'unknown'
+  }
+}
+const UPSTREAM_VERSION = readUpstreamVersion()
+
+let catalogStatsCache = null
+function getCatalogStats() {
+  if (!catalogStatsCache) {
+    const raw = JSON.parse(readFileSync(MWG_GUIDES, 'utf8'))
+    if (!Array.isArray(raw)) throw new Error(`modern-web-guidance: invalid guide catalog at ${MWG_GUIDES}`)
+    const categories = new Set()
+    for (const entry of raw) {
+      if (typeof entry?.category === 'string' && entry.category) categories.add(entry.category)
+    }
+    catalogStatsCache = { guideCount: raw.length, categoryCount: categories.size }
+  }
+  return catalogStatsCache
+}
+
+// Mirrors upstream src/core/mwgrc.ts so the DSH native config surfaces write
+// exactly the same .mwgrc shape as Google's CLI.
+function normalizeBaselineTarget(raw) {
+  if (typeof raw !== 'string') return undefined
+  const trimmed = raw.trim().toLowerCase()
+  if (!trimmed) return undefined
+  if (trimmed === 'widely' || trimmed === 'baseline widely available') return 'widely'
+  if (trimmed === 'newly' || trimmed === 'baseline' || trimmed === 'baseline newly available') return 'newly'
+  if (trimmed === 'limited' || trimmed === 'limited availability') return 'limited'
+  const yearMatch = trimmed.match(/^(?:baseline\s+)?(\d{4})$/)
+  if (yearMatch) return yearMatch[1]
+  return undefined
+}
+
+function resolveMwgrcPath(startDir = process.cwd(), homeDir = os.homedir()) {
+  let dir = path.resolve(startDir)
+  while (true) {
+    if (existsSync(path.join(dir, CONFIG_FILENAME)) || existsSync(path.join(dir, '.git'))) {
+      return path.join(dir, CONFIG_FILENAME)
+    }
+    const parent = path.dirname(dir)
+    if (parent === dir) {
+      const homeConfig = path.join(homeDir ?? os.homedir(), CONFIG_FILENAME)
+      if (existsSync(homeConfig)) return homeConfig
+      return path.join(path.resolve(startDir), CONFIG_FILENAME)
+    }
+    dir = parent
+  }
+}
+
+function isNodeError(error) {
+  return typeof error === 'object' && error !== null && 'code' in error
+}
+
+function readMwgrcFile(filePath) {
+  let parsed
+  try {
+    parsed = JSON.parse(readFileSync(filePath, 'utf8'))
+  } catch (error) {
+    if (isNodeError(error) && error.code === 'ENOENT') return {}
+    throw new Error(`Invalid ${CONFIG_FILENAME} at ${filePath}: ${error?.message ?? error}`)
+  }
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+    throw new Error(`Invalid ${CONFIG_FILENAME} at ${filePath}: expected a JSON object`)
+  }
+  return parsed
+}
+
+function writeMwgrcPatch(patch, startDir = process.cwd(), { removeKeys = [] } = {}) {
+  const targetPath = resolveMwgrcPath(startDir)
+  const existing = readMwgrcFile(targetPath)
+  const next = { ...existing, ...patch }
+  for (const key of removeKeys) delete next[key]
+  writeFileSync(targetPath, JSON.stringify(next, null, 2) + '\n', 'utf8')
+  return targetPath
+}
+
+function resolveProjectDir(raw, base = process.cwd()) {
+  let value = typeof raw === 'string' ? raw.trim() : ''
+  if (!value) value = process.cwd()
+  if (value === '~' || value.startsWith('~/') || value.startsWith('~\\')) {
+    value = path.join(os.homedir(), value.slice(1))
+  }
+  const resolved = path.resolve(base, value)
+  let stat
+  try {
+    stat = statSync(resolved)
+  } catch {
+    throw new Error(`Project directory not found: ${resolved}`)
+  }
+  if (!stat.isDirectory()) throw new Error(`Project path is not a directory: ${resolved}`)
+  return resolved
+}
+
+function summarizeConfig(config) {
+  if (!config) return null
+  const baseline = normalizeBaselineTarget(config.baseline)
+  const stateOf = (key) => (config[key] === true ? 'enabled' : config[key] === false ? 'disabled' : 'unset')
+  return {
+    baseline: baseline || 'widely',
+    baselineRaw: typeof config.baseline === 'string' ? config.baseline : null,
+    baselineConfigured: Boolean(baseline),
+    allowOriginTrials: stateOf('allowOriginTrials'),
+    allowVolatileFeatures: stateOf('allowVolatileFeatures'),
+    telemetry: stateOf('telemetry'),
+  }
+}
+
+function getConfigState(startDir) {
+  const configPath = resolveMwgrcPath(startDir)
+  const configExists = existsSync(configPath)
+  let config = {}
+  let configError = null
+  try {
+    config = readMwgrcFile(configPath)
+  } catch (error) {
+    config = null
+    configError = String(error?.message ?? error)
+  }
+  return { configPath, configExists, config, configError }
+}
+
+function buildStatusPayload(rawDir, baseDir = process.cwd()) {
+  const projectDir = resolveProjectDir(rawDir, baseDir)
+  const state = getConfigState(projectDir)
+  const stats = getCatalogStats()
+  return {
+    ok: true,
+    plugin: { name, version },
+    upstream: { version: UPSTREAM_VERSION, ...stats },
+    project: {
+      dir: projectDir,
+      configPath: state.configPath,
+      configExists: state.configExists,
+    },
+    config: state.config,
+    configError: state.configError,
+    effective: summarizeConfig(state.config),
+  }
+}
+
+const OPT_IN_KEYS = {
+  'set-allow-origin-trials': 'allowOriginTrials',
+  'set-allow-volatile-features': 'allowVolatileFeatures',
+  'clear-allow-origin-trials': 'allowOriginTrials',
+  'clear-allow-volatile-features': 'allowVolatileFeatures',
+}
+
+function applyConfigMutation({ dir, action, value, confirm = false, baseDir = process.cwd() }) {
+  if (typeof action !== 'string' || !action) throw new Error('action is required')
+  const projectDir = resolveProjectDir(dir, baseDir)
+  const configPath = resolveMwgrcPath(projectDir)
+  // Refuse to overwrite a malformed .mwgrc; the official CLI also fails loudly.
+  readMwgrcFile(configPath)
+  let applied
+  if (action === 'set-baseline') {
+    const normalized = normalizeBaselineTarget(value)
+    if (!normalized) {
+      throw new Error(`Invalid baseline target: ${JSON.stringify(value)}. Expected widely, newly, limited, or a 4-digit year (e.g. 2024).`)
+    }
+    writeMwgrcPatch({ baseline: normalized }, projectDir)
+    applied = { action, key: 'baseline', value: normalized }
+  } else if (action === 'clear-baseline') {
+    writeMwgrcPatch({}, projectDir, { removeKeys: ['baseline'] })
+    applied = { action, key: 'baseline', value: null }
+  } else if (action in OPT_IN_KEYS) {
+    if (confirm !== true) {
+      throw new Error('Confirmation required: opt-in gates can only be changed by an explicit human confirmation.')
+    }
+    const key = OPT_IN_KEYS[action]
+    if (action.startsWith('set-')) {
+      if (typeof value !== 'boolean') throw new Error(`${action}: "value" must be a boolean`)
+      writeMwgrcPatch({ [key]: value }, projectDir)
+      applied = { action, key, value }
+    } else {
+      writeMwgrcPatch({}, projectDir, { removeKeys: [key] })
+      applied = { action, key, value: null }
+    }
+  } else {
+    throw new Error(`Unsupported action: ${action}`)
+  }
+  return { ...buildStatusPayload(projectDir), applied, touchedPath: configPath }
+}
+
+function renderStatusText(status) {
+  const lines = [
+    `Modern Web Guidance ${status.plugin.version} (upstream modern-web-guidance v${status.upstream.version}: ${status.upstream.guideCount} guides, ${status.upstream.categoryCount} categories)`,
+    `Project: ${status.project.dir}`,
+    `.mwgrc: ${status.project.configPath} (${status.project.configExists ? 'exists' : 'not created yet'})`,
+  ]
+  if (status.configError) {
+    lines.push(`Config error: ${status.configError}`)
+  } else if (status.effective) {
+    const e = status.effective
+    lines.push(`Baseline target: ${e.baseline}${e.baselineConfigured ? '' : ' (default)'}`)
+    lines.push(`allowOriginTrials: ${e.allowOriginTrials} (opt-in gate; default off, changed only by the user)`)
+    lines.push(`allowVolatileFeatures: ${e.allowVolatileFeatures} (opt-in gate; default off, changed only by the user)`)
+    lines.push(`telemetry: ${e.telemetry} (plugin always runs offline with telemetry disabled)`)
+  }
+  lines.push('Human-only gates: open DSH Settings → Modern Web Guidance, or run /modern-web allow-origin-trials confirm / /modern-web allow-volatile-features confirm.')
+  return lines.join('\n')
+}
+
+function renderCommandStatus(t) {
+  const lines = [
+    `Modern Web Guidance 插件 v${t.plugin.version} · 上游 v${t.upstream.version}`,
+    `指南：${t.upstream.guideCount} 篇 / ${t.upstream.categoryCount} 个分类`,
+    `项目：${t.project.dir}`,
+    `.mwgrc：${t.project.configPath}${t.project.configExists ? '' : '（尚未创建）'}`,
+  ]
+  if (t.configError) {
+    lines.push(`配置错误：${t.configError}`)
+  } else if (t.effective) {
+    const gateText = { enabled: '已开启', disabled: '已禁用（显式 false）', unset: '未设置（默认关闭）' }
+    lines.push(`Baseline 目标：${t.effective.baseline}${t.effective.baselineConfigured ? '' : '（默认）'}`)
+    lines.push(`Origin Trial 实验特性：${gateText[t.effective.allowOriginTrials]}`)
+    lines.push(`volatile 易变特性：${gateText[t.effective.allowVolatileFeatures]}`)
+  }
+  lines.push('可视化配置：设置 → Modern Web Guidance')
+  return lines.join('\n')
+}
+
 function validateIdList(ids, validIds = getGuideIds()) {
   if (!Array.isArray(ids)) throw new Error('modern_web_retrieve: "ids" must be an array of guide IDs')
   const clean = []
@@ -194,7 +424,7 @@ function validateIdList(ids, validIds = getGuideIds()) {
     if (!clean.includes(id)) clean.push(id)
   }
   if (clean.length === 0) throw new Error('modern_web_retrieve: ids must contain at least one guide ID (get IDs from modern_web_search)')
-  if (clean.length > 10) throw new Error('modern_web_retrieve: ids supports at most 10 guide IDs per call')
+  if (clean.length > MAX_RETRIEVE_IDS) throw new Error(`modern_web_retrieve: ids supports at most ${MAX_RETRIEVE_IDS} guide IDs per call`)
   const unknown = clean.filter((id) => !validIds.has(id))
   if (unknown.length > 0) {
     throw new Error(
@@ -289,7 +519,7 @@ function makeRetrieveTool() {
   return {
     name: 'modern_web_retrieve',
     description:
-      'Load the full Google Modern Web Guidance guide(s) for one or more guide IDs returned by modern_web_search (up to 10 IDs). '
+      `Load the full Google Modern Web Guidance guide(s) for one or more guide IDs returned by modern_web_search (up to ${MAX_RETRIEVE_IDS} IDs). `
       + 'Runs the official upstream CLI locally with telemetry disabled and returns the complete guide text inline, even for guides over 9.5 KB.',
     parameters: {
       type: 'object',
@@ -478,8 +708,189 @@ function makeLegacyScanTool() {
   }
 }
 
+function makeConfigTool() {
+  return {
+    name: 'modern_web_config',
+    description:
+      'Inspect this DSH plugin and the project .mwgrc configuration (plugin/upstream version, catalog size, config path, Baseline target, opt-in gate state), '
+      + 'or set/clear the project Baseline target. Opt-in gates (allowOriginTrials / allowVolatileFeatures) are intentionally human-only: '
+      + 'the model may read them but must ask the user to change them in DSH Settings → Modern Web Guidance or with /modern-web <gate> confirm.',
+    parameters: {
+      type: 'object',
+      properties: {
+        action: {
+          type: 'string',
+          enum: ['status', 'set-baseline', 'clear-baseline'],
+          description: 'status = read plugin info + .mwgrc; set-baseline = write baseline; clear-baseline = remove baseline key.',
+        },
+        baseline: {
+          type: 'string',
+          description: 'Baseline target for set-baseline: widely, newly, limited, or a 4-digit year (e.g. 2024).',
+        },
+        dir: {
+          type: 'string',
+          description: 'Project directory to inspect (defaults to the current session working directory).',
+        },
+      },
+      required: ['action'],
+      additionalProperties: false,
+    },
+    output: {
+      schema: { type: 'object', additionalProperties: true },
+      render: (_args, value) => text(renderStatusText(value)),
+    },
+    async execute(args, exec) {
+      const action = args?.action
+      if (typeof action !== 'string' || !action) throw new Error('modern_web_config: "action" is required')
+      if (args?.dir !== undefined && typeof args.dir !== 'string') {
+        throw new Error('modern_web_config: "dir" must be a string')
+      }
+      if (args?.baseline !== undefined && typeof args.baseline !== 'string') {
+        throw new Error('modern_web_config: "baseline" must be a string')
+      }
+      if (exec?.signal?.aborted) throw abortError()
+      const baseDir = sessionCwd(exec)
+      const projectDir = typeof args?.dir === 'string' && args.dir.trim()
+        ? resolveProjectDir(args.dir, baseDir)
+        : baseDir
+      if (action === 'status') return buildStatusPayload(projectDir)
+      if (action === 'set-baseline') {
+        const baseline = typeof args?.baseline === 'string' ? args.baseline : ''
+        if (!baseline.trim()) throw new Error('modern_web_config: "baseline" is required for set-baseline')
+        return applyConfigMutation({ dir: projectDir, action: 'set-baseline', value: baseline })
+      }
+      if (action === 'clear-baseline') {
+        return applyConfigMutation({ dir: projectDir, action: 'clear-baseline' })
+      }
+      if (typeof action === 'string' && /allow|trials|volatile|gate/i.test(action)) {
+        throw new Error(
+          'modern_web_config: opt-in gates (allowOriginTrials / allowVolatileFeatures) are human-only. '
+          + 'Ask the user to open DSH Settings → Modern Web Guidance or run /modern-web allow-origin-trials confirm / /modern-web allow-volatile-features confirm.',
+        )
+      }
+      throw new Error(`modern_web_config: unsupported action ${JSON.stringify(action)} (expected status, set-baseline, or clear-baseline)`)
+    },
+  }
+}
+
+function makeModernWebCommand() {
+  const usage = [
+    '用法：',
+    '/modern-web status — 查看插件版本、指南数量与项目 .mwgrc',
+    '/modern-web set-baseline <widely|newly|limited|YYYY> — 设置 Baseline 目标',
+    '/modern-web allow-origin-trials confirm — 开启 Origin Trial 实验特性（需本人确认）',
+    '/modern-web disable-origin-trials confirm — 显式禁用 Origin Trial 实验特性',
+    '/modern-web allow-volatile-features confirm — 开启 volatile 易变特性（需本人确认）',
+    '/modern-web disable-volatile-features confirm — 显式禁用 volatile 易变特性',
+  ].join('\n')
+  const gateCommands = {
+    'allow-origin-trials': { action: 'set-allow-origin-trials', value: true, label: 'Origin Trial 实验特性', key: 'allowOriginTrials' },
+    'disable-origin-trials': { action: 'set-allow-origin-trials', value: false, label: 'Origin Trial 实验特性', key: 'allowOriginTrials' },
+    'allow-volatile-features': { action: 'set-allow-volatile-features', value: true, label: 'volatile 易变特性', key: 'allowVolatileFeatures' },
+    'disable-volatile-features': { action: 'set-allow-volatile-features', value: false, label: 'volatile 易变特性', key: 'allowVolatileFeatures' },
+  }
+  return {
+    name: 'modern-web',
+    description: 'Modern Web Guidance：查看状态与项目 .mwgrc，设置 Baseline（opt-in 开关仅限本人确认）',
+    input: { hint: '[status | set-baseline <widely|newly|limited|YYYY> | allow-origin-trials confirm | allow-volatile-features confirm]' },
+    handler: async (invocation) => {
+      const raw = typeof invocation?.rawInput === 'string' ? invocation.rawInput.trim() : ''
+      const cwd = invocation?.agent?.session?.header?.cwd
+      const projectDir = typeof cwd === 'string' && cwd ? cwd : process.cwd()
+      try {
+        if (!raw || raw === 'status' || raw === 'config') {
+          return { kind: 'success', text: renderCommandStatus(buildStatusPayload(projectDir)) }
+        }
+        const parts = raw.split(/\s+/)
+        const cmd = parts[0]
+        if (cmd === 'help' || cmd === '--help' || cmd === '-h') {
+          return { kind: 'success', text: usage }
+        }
+        if (cmd === 'set-baseline') {
+          const target = parts.slice(1).join(' ').trim()
+          if (!target) return { kind: 'error', text: `缺少 Baseline 目标。\n${usage}` }
+          const res = applyConfigMutation({ dir: projectDir, action: 'set-baseline', value: target })
+          return { kind: 'success', text: `已设置 Baseline 目标为 "${res.applied.value}"，写入 ${res.touchedPath}` }
+        }
+        if (cmd in gateCommands) {
+          const spec = gateCommands[cmd]
+          if (parts[1] !== 'confirm') {
+            return {
+              kind: 'error',
+              text: `未修改 .mwgrc。${spec.label} 属于 Google 要求的 opt-in 门控，需要本人明确确认：\n/modern-web ${cmd} confirm`,
+            }
+          }
+          const res = applyConfigMutation({ dir: projectDir, action: spec.action, value: spec.value, confirm: true })
+          const state = res.applied.value === true ? '已开启' : '已显式禁用'
+          return { kind: 'success', text: `${spec.label} ${state}（${spec.key}: ${res.applied.value}），写入 ${res.touchedPath}` }
+        }
+        return { kind: 'error', text: `未知子命令：${cmd}\n${usage}` }
+      } catch (error) {
+        return { kind: 'error', text: `modern-web: ${error?.message ?? error}` }
+      }
+    },
+  }
+}
+
+function jsonResponse(status, payload) {
+  return new Response(JSON.stringify(payload), {
+    status,
+    headers: {
+      'content-type': 'application/json; charset=utf-8',
+      'cache-control': 'no-store',
+    },
+  })
+}
+
+function makeStateRoute() {
+  return {
+    path: '/api/modern-web-guidance/state',
+    methods: ['GET'],
+    requestBody: 'buffered',
+    fetch: async (request) => {
+      try {
+        const dir = new URL(request.url).searchParams.get('dir') || ''
+        return jsonResponse(200, buildStatusPayload(dir))
+      } catch (error) {
+        return jsonResponse(400, { ok: false, error: String(error?.message ?? error) })
+      }
+    },
+  }
+}
+
+function makeConfigRoute() {
+  return {
+    path: '/api/modern-web-guidance/config',
+    methods: ['POST'],
+    requestBody: 'buffered',
+    fetch: async (request) => {
+      let body
+      try {
+        body = await request.json()
+      } catch {
+        return jsonResponse(400, { ok: false, error: 'Invalid JSON request body' })
+      }
+      if (typeof body !== 'object' || body === null || Array.isArray(body)) {
+        return jsonResponse(400, { ok: false, error: 'Request body must be a JSON object' })
+      }
+      try {
+        const result = applyConfigMutation({
+          dir: body.dir,
+          action: body.action,
+          value: body.value,
+          confirm: body.confirm === true,
+        })
+        return jsonResponse(200, result)
+      } catch (error) {
+        const message = String(error?.message ?? error)
+        return jsonResponse(message.startsWith('Invalid .mwgrc') ? 409 : 400, { ok: false, error: message })
+      }
+    },
+  }
+}
+
 export function makeTools() {
-  return [makeSearchTool(), makeRetrieveTool(), makeListTool(), makeLegacyScanTool()]
+  return [makeSearchTool(), makeRetrieveTool(), makeListTool(), makeLegacyScanTool(), makeConfigTool()]
 }
 
 export function makeSkills() {
@@ -504,6 +915,14 @@ export function apply(ctx) {
   ctx.inject(['skills'], (sctx) => {
     for (const skill of makeSkills()) sctx.skills.register(skill)
   })
+  ctx.inject(['commands'], (cctx) => {
+    cctx.effect(() => cctx.commands.register(makeModernWebCommand()), 'modern-web-guidance: command')
+  })
+  ctx.inject(['connection'], (cctx) => {
+    // Authenticated owner-only /api routes used by the DSH visual settings page.
+    cctx.connection.fetch.register(makeStateRoute())
+    cctx.connection.fetch.register(makeConfigRoute())
+  })
 }
 
 /** Exposed for offline self-checks only; not part of the DSH plugin surface. */
@@ -515,10 +934,22 @@ export const __internal = {
   makeRetrieveTool,
   makeListTool,
   makeLegacyScanTool,
+  makeConfigTool,
+  makeModernWebCommand,
+  makeStateRoute,
+  makeConfigRoute,
+  normalizeBaselineTarget,
+  resolveMwgrcPath,
+  readMwgrcFile,
+  writeMwgrcPatch,
+  buildStatusPayload,
+  applyConfigMutation,
   MWG_CLI,
   MWG_SEARCH,
   MWG_GUIDES,
   getGuideIds,
+  getCatalogStats,
   ADAPTED_MWG_SKILL,
   CHROME_EXT_SKILL,
+  MAX_RETRIEVE_IDS,
 }

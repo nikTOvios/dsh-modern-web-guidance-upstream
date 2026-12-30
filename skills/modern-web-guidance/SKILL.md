@@ -28,9 +28,9 @@ Call the `modern_web_search` tool with `{ "query": "<query>" }`. The bundled DSH
 
 ### Step 2. Retrieve Best Practices
 
-Once you have relevant `id`(s) from the search results, call `modern_web_retrieve` to get the full guide(s)—including both specific use-case guides that match your task and any broader discipline guide (e.g., `html`, `css`, `js`, `forms`, `accessibility`, `color`, `performance`, `security`) that applies. Pass multiple IDs in the `ids` array (up to 10 per call).
+Once you have relevant `id`(s) from the search results, call `modern_web_retrieve` to get the full guide(s)—including both specific use-case guides that match your task and any broader discipline guide (e.g., `html`, `css`, `js`, `forms`, `accessibility`, `color`, `performance`, `security`) that applies. Pass multiple IDs in the `ids` array (up to 20 per call).
 
-Call the `modern_web_retrieve` tool with `{ "ids": ["<id>"] }`. You can pass multiple IDs in the `ids` array (up to 10 per call). The DSH adapter returns the complete guide inline, including guides larger than 9.5 KB.
+Call the `modern_web_retrieve` tool with `{ "ids": ["<id>"] }`. You can pass multiple IDs in the `ids` array (up to 20 per call). The DSH adapter returns the complete guide inline, including guides larger than 9.5 KB.
 
 The DSH `modern_web_retrieve` tool handles large guides for you and returns the full text directly in the tool result (it reads and cleans up the upstream CLI's temporary file). Do not run `cat`/`head` or leave a guide unread.
 
@@ -65,7 +65,8 @@ Call the `modern_web_legacy_scan` tool with `{ "paths": ["<path>"] }` (pass `gui
   - `modern_web_retrieve({ "ids": ["<guide-id>", ...] })` → complete guide text inline (handles large guides automatically).
   - `modern_web_list({ "categories": true })` or `modern_web_list({ "category": "<slug>" })` → catalog browse.
   - `modern_web_legacy_scan({ "paths": ["."] })` → deterministic legacy-pattern scan (optional `guide`, `max_files`, `include_docs_and_tests`).
-- **Project policy**: The upstream CLI still reads the project's `.mwgrc` (Baseline target, telemetry opt-out, origin-trial / volatile-feature gates) relative to the session working directory. Do not edit `.mwgrc` yourself to bypass a gate; ask the developer to run the gate command shown in the tool error if a feature needs explicit opt-in.
+  - `modern_web_config({ "action": "status" })` → plugin/upstream version, guide/category counts, `.mwgrc` path and effective config. `action: "set-baseline"` / `"clear-baseline"` edits the project's Baseline target only when the user asks.
+- **Project policy**: The upstream CLI still reads the project's `.mwgrc` (Baseline target, telemetry opt-out, origin-trial / volatile-feature gates) relative to the session working directory. Inspect it with `modern_web_config`; do not edit `.mwgrc` yourself to bypass a gate. The two opt-in gates (`allowOriginTrials`, `allowVolatileFeatures`) are **human-only**: the model cannot change them through tools or HTTP. Ask the developer to open **DSH Settings → Modern Web Guidance** (visual page) or run `/modern-web allow-origin-trials confirm` / `/modern-web allow-volatile-features confirm`. The same page handles Baseline changes; `/modern-web status` prints a text summary.
 - **Attribution**: When retrieved guides shaped your code, include the one-line Modern Web Guidance mention requested in Step 3.
 
 ## Guidelines

@@ -1,11 +1,12 @@
 {
   "name": "dsh-modern-web-guidance-upstream",
-  "version": "0.1.0",
-  "description": "DSH port of GoogleChrome's Modern Web Guidance: the official v1.0.4 package, unmodified under upstream/, wrapped by a thin DSH adapter exposing offline search/retrieve/list/legacy-scan tools and skills.",
+  "version": "0.2.0",
+  "description": "DSH port of GoogleChrome's Modern Web Guidance: official offline guides, search/retrieve/list/legacy-scan/config tools, /modern-web command, and a native DSH settings page for project .mwgrc.",
   "type": "module",
   "main": "./index.js",
   "exports": {
     ".": "./index.js",
+    "./client": "./client.js",
     "./package.json": "./package.json"
   },
   "engines": {
@@ -18,10 +19,21 @@
     },
     "bundle": {
       "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "inject": [
+        "@deepseek-ai/dsh-api-workspace-controller",
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-primitives",
+        "@deepseek-ai/dsh-client-ui-settings",
+        "@deepseek-ai/dsh-client-ui-plugin-manager"
+      ],
+      "platform": "web"
     }
   },
   "files": [
     "index.js",
+    "client.js",
     "cordis.patch.yml",
     "skills",
     "upstream",
@@ -38,5 +50,12 @@
   "bugs": {
     "url": "https://github.com/nikTOvios/dsh-modern-web-guidance-upstream/issues"
   },
-  "keywords": ["dsh", "deepseek-harness", "modern-web-guidance", "google-chrome", "web", "skills"]
+  "keywords": [
+    "dsh",
+    "deepseek-harness",
+    "modern-web-guidance",
+    "google-chrome",
+    "web",
+    "skills"
+  ]
 }
