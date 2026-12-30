@@ -1,6 +1,6 @@
 {
   "name": "dsh-modern-web-guidance-upstream",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "DSH port of GoogleChrome's Modern Web Guidance: official offline guides, search/retrieve/list/legacy-scan/config tools, /modern-web command, and a native DSH settings page for project .mwgrc.",
   "type": "module",
   "main": "./index.js",

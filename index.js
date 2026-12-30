@@ -34,7 +34,7 @@ const CONFIG_FILENAME = '.mwgrc'
 const MAX_RETRIEVE_IDS = 20
 
 export const name = 'modern-web-guidance-upstream'
-export const version = '0.2.0'
+export const version = '0.2.1'
 
 function text(value) {
   return [{ type: 'text', text: String(value) }]

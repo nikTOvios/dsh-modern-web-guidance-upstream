@@ -14,7 +14,7 @@ visual page for project `.mwgrc` configuration, fully offline with upstream tele
 - Google 官方的 Modern Web Guidance 是给编码 Agent 用的“现代 Web 最佳实践”技能包：**214 篇指南、17 个分类**，附带官方检索 CLI（`search` / `retrieve` / `list` / `legacy-scan`）和静态词向量索引；官方发布方式是通过 `npx modern-web-guidance@latest ...` 在 shell 里调用，**本身不是 DSH 插件**。
 - 本仓库不改 Google 任何代码：`upstream/modern-web-guidance/` 是官方 npm 发布包（v1.0.4，Apache-2.0）的原样拷贝；`index.js` 是 DSH 适配层：
   - 把官方 4 个子命令映射成 DSH 模型可调用的工具，并新增 `modern_web_config` 查看版本/状态、读写 `.mwgrc` 的 Baseline；
-  - 增加 DSH 原生 `/modern-web` 斜杠命令和 **Settings → Modern Web Guidance** 可视化配置页（`client.js`，设置页 + 插件页共用），支持选择项目目录、查看插件/指南状态、设置 Baseline、按 Google 的人工确认规则开关 opt-in 门控；
+  - 增加 DSH 原生 `/modern-web` 斜杠命令和 **Settings → Modern Web Guidance** 可视化配置页（`client.js`），用普通用户能看懂的方式管理项目配置：选择项目、三档「网页新功能使用范围」（稳妥/较新/尝鲜）、折叠的实验性功能开关（按 Google 的人工确认规则弹窗确认）、折叠的高级信息（版本统计、按年份设置、原始 `.mwgrc` 预览）；
   - 把 `modern-web-guidance` 技能说明中的 `npx` 命令改写成对应 DSH 工具（技能正文在 `skills/modern-web-guidance/SKILL.md`），同时原样注册 `chrome-extensions` 技能；
   - 所有调用都走本地打包的官方代码/CLI，**强制关闭遥测**（`DISABLE_TELEMETRY=1` + `--telemetry=false`），不联网、不通过 `npx` 下载。
 
@@ -54,7 +54,12 @@ dsh-modern-web-guidance-upstream/
 插件还注册：
 
 - **`/modern-web` 斜杠命令**（DSH 原生命令面板，仅由用户输入，不会发给模型）：`status`、`set-baseline <widely|newly|limited|YYYY>`、`allow-origin-trials confirm` / `disable-origin-trials confirm`、`allow-volatile-features confirm` / `disable-volatile-features confirm`。
-- **可视化设置页**（DSH 0.4 Web/Desktop）：全局 Settings → **Modern Web Guidance**。包含项目目录选择/自定义路径、版本与指南统计、`.mwgrc` 路径、Baseline 下拉与年份输入、两个 opt-in 门控开关（带确认弹窗）、原始 `.mwgrc` 预览；中英文文案自动跟随 DSH locale。浏览器通过同源认证路由 `/api/modern-web-guidance/state`（GET）和 `/api/modern-web-guidance/config`（POST）读写，路由只在 DSH 的 `connection.fetch` 上注册，不在模型工具中暴露。
+- **可视化设置页**（DSH 0.4 Web/Desktop）：全局 Settings → **Modern Web Guidance**，界面按普通用户习惯简化：
+  - **项目**：下拉选择项目（或输入其他文件夹路径），显示当前项目位置；
+  - **网页新功能的使用范围**：三张可点选卡片——`稳妥（推荐）`（对应 `widely`）、`较新`（`newly`）、`尝鲜`（`limited`），每档配一句通俗解释，保存后写入项目配置；
+  - **高级选项：允许使用实验性新功能**：默认折叠，包含 Origin Trial 与 volatile 两个开关（均默认关闭，需在确认弹窗中点确定才写入 `allowOriginTrials` / `allowVolatileFeatures`）；
+  - **高级信息（一般不用看）**：默认折叠，显示项目路径、`.mwgrc` 状态、插件/内置数据版本、指南/分类数量、按具体年份设置（写入 `baseline: "YYYY"`）和原始 `.mwgrc` 预览。
+  - 中英文文案自动跟随 DSH locale。浏览器通过同源认证路由 `/api/modern-web-guidance/state`（GET）和 `/api/modern-web-guidance/config`（POST）读写，路由只在 DSH 的 `connection.fetch` 上注册，不在模型工具中暴露。
 
 插件注册的技能：
 
@@ -129,16 +134,16 @@ node upstream/modern-web-guidance/skills/modern-web-guidance/modern-web.mjs retr
 
 | `.mwgrc` 键 | 可视化控件 | 说明 |
 |---|---|---|
-| `baseline` | Baseline 下拉 + 年份输入 | `widely`（默认）/ `newly` / `limited` / 四位年份 |
-| `allowOriginTrials` | Origin Trial 开关 + 确认弹窗 | Google 的人工 opt-in 门控，默认关闭；仅用户本人可开启/禁用 |
-| `allowVolatileFeatures` | volatile 开关 + 确认弹窗 | 同上 |
+| `baseline` | 「使用范围」三档单选（高级信息里可改四位年份） | `widely`（默认，稳妥）/ `newly`（较新）/ `limited`（尝鲜）/ 四位年份 |
+| `allowOriginTrials` | 高级选项里的「浏览器实验中的功能」开关 + 确认弹窗 | Google 的人工 opt-in 门控，默认关闭；仅用户本人可开启/关闭 |
+| `allowVolatileFeatures` | 高级选项里的「尚未稳定的功能」开关 + 确认弹窗 | 同上 |
 
 `.mwgrc` 的定位与合并写入规则和官方 `modern-web.mjs` 一致；未知键会保留。`telemetry` 键会被读取并展示，但插件本身强制离线禁用遥测，不受该键影响。
 
 ## 测试与已知边界
 
 - 离线测试：`node test/smoke.mjs`（已通过：5 个工具、2 个技能、`/modern-web` 命令、2 个 `/api` 路由、client bundle 的 lazy-CJS 工厂与设置页注册，以及真实搜索/检索（含 11 个 ID 放宽验证、21 个拒绝）、大指南、列表、legacy-scan、`.mwgrc` 读写/损坏保护/向上发现、门控确认拒绝/写入、CLI 选项注入、`-` 开头路径、参数类型校验等边界回归）。
-- 真实 DSH 测试：用官方 `@deepseek-ai/dsh` **0.4.0-rc.1** 和 **0.3.0-rc.5** 的 headless profile 加载本插件，并用临时 mock LLM 让模型在一次会话里依次调用 4 个工具与 2 个 `skill` 工具，全部 `completed`；工具目录、技能目录和输出 Schema 均被 DSH 接受。**0.4.0-rc.1 Web** 上另外用 Chromium 实测通过：插件识别为 v0.2.0、Settings 出现 Modern Web Guidance 页面、项目目录切换、Baseline 保存写入 `.mwgrc`、门控开关确认弹窗取消不写/确认写入 true/false 全部正常。
+- 真实 DSH 测试：用官方 `@deepseek-ai/dsh` **0.4.0-rc.1** 和 **0.3.0-rc.5** 的 headless profile 加载本插件，并用临时 mock LLM 让模型在一次会话里依次调用 4 个工具与 2 个 `skill` 工具，全部 `completed`；工具目录、技能目录和输出 Schema 均被 DSH 接受。**0.4.0-rc.1 Web** 上另外用 Chromium 实测通过：插件识别为 v0.2.1、Settings 出现简化后的 Modern Web Guidance 页面（三档使用范围、折叠的实验选项与高级信息）、项目目录切换、使用范围保存写入 `.mwgrc`、年份设置、门控开关确认弹窗取消不写/确认写入 true/false 全部正常；中文界面也已截图核对。
 - 测试主机为 Linux 云主机（Node 24.24.0）；Windows DSH Desktop 下 `ELECTRON_RUN_AS_NODE=1` 启动 Electron 作为 Node 的方式与 `dsh-harness2-upstream` 相同，但本仓库尚未在 Windows 真机单独复测；如遇问题请带日志开 Issue。
 - 内置数据为官方 npm 包 **v1.0.4**（2026-12-28 查询 `npm pack modern-web-guidance@latest` 所得；`guides.json` 索引 214 篇、17 个分类）。上游 GitHub `main` 的 `v1.0.5` tag 只含技能与指南数据、不含编译好的 CLI/索引；因此适配层选用官方 npm 完整发布包，`upstream/` 未改动，后续升级只需替换该目录并跑测试。
 - `legacy-scan` 只覆盖约 20% 的指南（官方限制）；`modern_web_retrieve` 的 `.mwgrc` 门控行为与官方 CLI 一致，不绕过。

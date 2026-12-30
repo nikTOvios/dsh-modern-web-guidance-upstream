@@ -15,137 +15,160 @@ window.__ModuleLoader__.load({
     const zh = {
       nav: 'Modern Web Guidance',
       title: 'Modern Web Guidance',
-      subtitle: 'Google Chrome 官方离线 Web 指南，已接入 DeepSeek Harness。',
-      loading: '加载中…',
-      retry: '重试',
-      refresh: '重新读取',
+      subtitle: '让 AI 写网页时，优先使用浏览器原生支持的现代写法，少写过时的兼容代码。',
       projectTitle: '项目',
-      projectHint: '配置写入该项目的 .mwgrc（官方约定，与 Google CLI 通用）。',
-      projectDefault: '默认目录（DSH 进程目录）',
-      projectCustom: '自定义目录…',
-      projectPathPlaceholder: '输入项目目录绝对路径，例如 D:\\project 或 /home/me/project',
-      load: '加载',
-      currentProject: '当前项目',
-      configPath: '.mwgrc 路径',
-      configExists: '已存在',
-      configMissing: '尚未创建，保存后生成',
-      statsGuides: '指南',
-      statsCategories: '分类',
-      statsUpstream: '上游版本',
-      statsPlugin: '插件版本',
-      baselineTitle: 'Baseline 目标',
-      baselineHint: '控制指南里哪些 Web 特性可以直接使用、无需兼容回退。默认 widely（广泛可用）。',
-      baselineWidely: 'widely — 广泛可用（默认）',
-      baselineNewly: 'newly — 新近可用',
-      baselineLimited: 'limited — 有限可用',
-      baselineYear: '指定年份（如 2024）',
-      baselineYearPlaceholder: '四位年份，例如 2024',
-      baselineApply: '保存 Baseline',
-      baselineInvalidYear: '请输入四位年份，例如 2024',
-      baselineSaved: '已更新项目 .mwgrc 的 Baseline 目标。',
-      gatesTitle: '实验与易变特性（opt-in 门控）',
-      gatesHint: 'Google 要求这两类开关默认关闭，只能由开发者本人在可视化界面确认后开启；AI 工具不能修改。',
-      gateOriginTitle: 'Origin Trial 实验特性',
-      gateOriginDesc: '允许使用处于浏览器 Origin Trial 阶段的实验性 Web 指南（allowOriginTrials）。',
-      gateVolatileTitle: 'volatile 易变特性',
-      gateVolatileDesc: '允许使用 API 仍可能变动的指南（allowVolatileFeatures）。',
-      gateEnabled: '已开启',
-      gateDisabled: '已显式禁用',
-      gateUnset: '未设置（默认关闭）',
-      gateToggleLabel: '允许该项目使用此类指南',
-      gateTurnOn: '开启',
-      gateTurnOff: '禁用',
-      noticeGateEnabled: '已写入 .mwgrc：已开启该 opt-in 开关。',
-      noticeGateDisabled: '已写入 .mwgrc：已显式禁用该 opt-in 开关。',
-      confirmEnableTitle: '开启「{gate}」？',
-      confirmDisableTitle: '禁用「{gate}」？',
-      confirmEnableBody: '这会把 "{key}": true 写入 {path}。该特性仍可能变化或处于实验阶段，确认你了解风险并同意为这个项目开启。',
-      confirmDisableBody: '这会把 "{key}": false 写入 {path}。项目将显式禁用对应指南，AI 不得绕过这项配置。',
-      confirmCancel: '取消',
-      confirmOk: '确认写入',
-      rawConfigTitle: '查看原始 .mwgrc',
-      rawConfigEmpty: '{}',
-      footerNote: '配置只影响当前选择的项目。等价 CLI 命令：/modern-web status 或 /modern-web set-baseline <目标>。',
-      errorTitle: '出错了',
-      invalidConfig: '无法解析 .mwgrc，请先修复或删除该文件后再保存。',
-      configErrorTitle: '.mwgrc 解析失败',
+      projectCurrentLabel: '当前项目',
+      projectDefault: '当前文件夹',
+      projectCustom: '其他文件夹（输入路径）…',
+      projectPathPlaceholder: '输入项目文件夹的完整路径，例如 D:\\project 或 /home/me/project',
+      open: '打开',
+      refresh: '刷新',
       loadingState: '正在读取项目配置…',
-      noConfigYet: '该项目还没有 .mwgrc；调整上面的选项并保存后自动创建。',
+      baselineTitle: '网页新功能的使用范围',
+      baselineHint: '决定 AI 推荐功能时用多新的标准。拿不准就选「稳妥」。',
+      modeWidely: '稳妥（推荐）',
+      modeWidelyDesc: '只用所有主流浏览器都支持的功能，最不容易出问题。',
+      modeNewly: '较新',
+      modeNewlyDesc: '主流浏览器更新到新版就能用，兼顾新功能和兼容性。',
+      modeLimited: '尝鲜',
+      modeLimitedDesc: '只有部分浏览器支持也允许使用，新功能最多，但有些用户可能看不到效果。',
+      savedPrefix: '当前已设置：',
+      savedDefaultSuffix: '（默认）',
+      modeYearLabel: '按年份（{year}）',
+      baselineApply: '保存使用范围',
+      baselineSaved: '已保存。之后 AI 会按新的范围推荐网页功能。',
+      baselineYearActiveHint: '当前按年份 {year} 精确设置；可在下方「高级信息」中修改，或直接在上面选择一种常用范围。',
+      yearTitle: '按具体年份设置',
+      yearHint: '直接指定一个年份作为兼容标准（适合熟悉 Web 标准的用户）。保存后会覆盖上面的常用范围。',
+      yearPlaceholder: '四位年份，例如 2024',
+      yearApply: '保存年份',
+      yearInvalid: '请输入四位年份，例如 2024',
+      yearSaved: '已按年份保存使用范围。',
+      advancedTitle: '高级信息（一般不用看）',
+      gatesTitle: '高级选项：允许使用实验性新功能',
+      gatesHint: '默认关闭，普通用户不用打开。开启后，AI 可能推荐还在测试、以后可能变化的功能。',
+      gatesOnCount: '已开启 {count} 项',
+      gatesOff: '默认关闭',
+      gateOriginTitle: '浏览器实验中的功能（Origin Trial）',
+      gateOriginShort: '浏览器实验中的功能',
+      gateOriginDesc: '还在 Chrome 里小范围测试的新功能，未来可能改名或取消。',
+      gateVolatileTitle: '尚未稳定的功能（volatile）',
+      gateVolatileShort: '尚未稳定的功能',
+      gateVolatileDesc: '浏览器已经支持，但用法以后还可能变化的新功能。',
+      gateOn: '已开启',
+      gateOff: '未开启',
+      gateToggleLabel: '允许使用这类功能',
+      confirmEnableTitle: '确定开启「{gate}」吗？',
+      confirmDisableTitle: '确定关闭「{gate}」吗？',
+      confirmEnableBody: '开启后，AI 可能会在这个项目里推荐还在实验阶段的新功能，这些功能以后可能失效或改变。该设置只对当前项目生效。',
+      confirmDisableBody: '关闭后，AI 不会在这个项目里推荐这类功能。该设置只对当前项目生效。',
+      confirmCancel: '取消',
+      confirmEnableOk: '确定开启',
+      confirmDisableOk: '确定关闭',
+      noticeGateEnabled: '已开启。之后 AI 可以在这个项目里使用这类新功能。',
+      noticeGateDisabled: '已关闭。AI 不会在这个项目里推荐这类功能。',
+      infoProjectPath: '项目位置',
+      infoConfigPath: '配置文件',
+      infoConfigExists: '已创建',
+      infoConfigMissing: '尚未创建，保存设置后会自动生成',
+      infoVersion: '版本',
+      versionText: '插件 v{plugin} · 内置数据 v{upstream}',
+      infoCatalog: '内置指南',
+      catalogText: '{guides} 篇指南 · {categories} 个分类',
+      rawConfigTitle: '配置文件内容（.mwgrc）',
+      rawConfigEmpty: '{}',
+      footerNote: '这些设置只对当前选择的项目生效。',
+      errorTitle: '出错了',
+      invalidConfig: '这个项目的 .mwgrc 配置文件格式有误，请先修复或删除它。',
+      configErrorTitle: '.mwgrc 解析失败',
+      retry: '重试',
+      loading: '读取中…',
     }
 
     const en = {
       nav: 'Modern Web Guidance',
       title: 'Modern Web Guidance',
-      subtitle: 'Google Chrome’s offline modern web guides, integrated into DeepSeek Harness.',
-      loading: 'Loading…',
-      retry: 'Retry',
-      refresh: 'Reload',
+      subtitle: 'Helps the AI write web pages with modern browser features instead of outdated compatibility code.',
       projectTitle: 'Project',
-      projectHint: 'Configuration is written to this project’s .mwgrc (the same file Google’s CLI reads).',
-      projectDefault: 'Default directory (DSH process cwd)',
-      projectCustom: 'Custom directory…',
-      projectPathPlaceholder: 'Absolute project path, e.g. D:\\project or /home/me/project',
-      load: 'Load',
-      currentProject: 'Current project',
-      configPath: '.mwgrc path',
-      configExists: 'exists',
-      configMissing: 'not created yet; it will be written on save',
-      statsGuides: 'Guides',
-      statsCategories: 'Categories',
-      statsUpstream: 'Upstream',
-      statsPlugin: 'Plugin',
-      baselineTitle: 'Baseline target',
-      baselineHint: 'Controls which web features the guides treat as safe without fallbacks. Default: widely.',
-      baselineWidely: 'widely — Widely available (default)',
-      baselineNewly: 'newly — Newly available',
-      baselineLimited: 'limited — Limited availability',
-      baselineYear: 'Specific year (e.g. 2024)',
-      baselineYearPlaceholder: 'Four-digit year, e.g. 2024',
-      baselineApply: 'Save Baseline',
-      baselineInvalidYear: 'Enter a four-digit year, e.g. 2024',
-      baselineSaved: 'Saved the project Baseline target to .mwgrc.',
-      gatesTitle: 'Experimental & volatile features (opt-in gates)',
-      gatesHint: 'Google requires these gates to stay off by default and be enabled only by the developer in person; AI tools cannot change them.',
-      gateOriginTitle: 'Origin Trial features',
-      gateOriginDesc: 'Allow guides for experimental web features that are still in browser Origin Trials (allowOriginTrials).',
-      gateVolatileTitle: 'Volatile features',
-      gateVolatileDesc: 'Allow guides whose APIs may still change (allowVolatileFeatures).',
-      gateEnabled: 'Enabled',
-      gateDisabled: 'Explicitly disabled',
-      gateUnset: 'Not set (off by default)',
-      gateToggleLabel: 'Allow these guides for this project',
-      gateTurnOn: 'Enable',
-      gateTurnOff: 'Disable',
-      noticeGateEnabled: 'Wrote .mwgrc: opt-in gate enabled.',
-      noticeGateDisabled: 'Wrote .mwgrc: opt-in gate explicitly disabled.',
-      confirmEnableTitle: 'Enable “{gate}”?',
-      confirmDisableTitle: 'Disable “{gate}”?',
-      confirmEnableBody: 'This writes "{key}": true to {path}. These features are still experimental or may change; confirm you understand the risk and opt in for this project.',
-      confirmDisableBody: 'This writes "{key}": false to {path}. The project explicitly disables these guides and AI must not bypass it.',
+      projectCurrentLabel: 'Current project',
+      projectDefault: 'Current folder',
+      projectCustom: 'Other folder (enter path)…',
+      projectPathPlaceholder: 'Absolute project folder path, e.g. D:\\project or /home/me/project',
+      open: 'Open',
+      refresh: 'Refresh',
+      loadingState: 'Loading project settings…',
+      baselineTitle: 'How new can web features be?',
+      baselineHint: 'Choose how aggressively the AI should use newer web features. Pick Safe if you are not sure.',
+      modeWidely: 'Safe (recommended)',
+      modeWidelyDesc: 'Only use features supported by all major browsers. Least likely to break.',
+      modeNewly: 'Recent',
+      modeNewlyDesc: 'Use features supported by the latest versions of major browsers. A good balance.',
+      modeLimited: 'Cutting edge',
+      modeLimitedDesc: 'Allow features supported by only some browsers. Newest features, but some visitors may not see them.',
+      savedPrefix: 'Currently set to: ',
+      savedDefaultSuffix: ' (default)',
+      modeYearLabel: 'Year {year}',
+      baselineApply: 'Save range',
+      baselineSaved: 'Saved. The AI will use the new range for this project.',
+      baselineYearActiveHint: 'Currently using the year {year} setting. Change it under “Advanced info” below, or pick a common range above.',
+      yearTitle: 'Set by year',
+      yearHint: 'Use a specific year as the compatibility target (for people familiar with web standards). Saving this replaces the range above.',
+      yearPlaceholder: 'Four-digit year, e.g. 2024',
+      yearApply: 'Save year',
+      yearInvalid: 'Enter a four-digit year, e.g. 2024',
+      yearSaved: 'Saved the year-based range.',
+      advancedTitle: 'Advanced info (usually not needed)',
+      gatesTitle: 'Advanced option: allow experimental features',
+      gatesHint: 'Off by default — most people do not need this. When enabled, the AI may suggest features that are still being tested and may change later.',
+      gatesOnCount: '{count} enabled',
+      gatesOff: 'Off by default',
+      gateOriginTitle: 'Experimental browser features (Origin Trial)',
+      gateOriginShort: 'experimental browser features',
+      gateOriginDesc: 'New features still being tested by Chrome; they may be renamed or removed later.',
+      gateVolatileTitle: 'Not-yet-stable features (volatile)',
+      gateVolatileShort: 'not-yet-stable features',
+      gateVolatileDesc: 'Features browsers already support, but whose usage may still change.',
+      gateOn: 'On',
+      gateOff: 'Off',
+      gateToggleLabel: 'Allow these features',
+      confirmEnableTitle: 'Turn on “{gate}”?',
+      confirmDisableTitle: 'Turn off “{gate}”?',
+      confirmEnableBody: 'When turned on, the AI may suggest experimental features in this project. These features may stop working or change later. This setting applies only to the current project.',
+      confirmDisableBody: 'When turned off, the AI will not suggest these features in this project. This setting applies only to the current project.',
       confirmCancel: 'Cancel',
-      confirmOk: 'Confirm and write',
-      rawConfigTitle: 'Raw .mwgrc',
+      confirmEnableOk: 'Turn on',
+      confirmDisableOk: 'Turn off',
+      noticeGateEnabled: 'Turned on. The AI may use these features in this project.',
+      noticeGateDisabled: 'Turned off. The AI will not suggest these features in this project.',
+      infoProjectPath: 'Project location',
+      infoConfigPath: 'Settings file',
+      infoConfigExists: 'created',
+      infoConfigMissing: 'not created yet; saving a setting will create it',
+      infoVersion: 'Version',
+      versionText: 'Plugin v{plugin} · bundled data v{upstream}',
+      infoCatalog: 'Bundled guides',
+      catalogText: '{guides} guides · {categories} categories',
+      rawConfigTitle: 'Settings file contents (.mwgrc)',
       rawConfigEmpty: '{}',
-      footerNote: 'Configuration affects the selected project only. CLI equivalent: /modern-web status or /modern-web set-baseline <target>.',
-      errorTitle: 'Error',
-      invalidConfig: 'Cannot parse .mwgrc. Fix or remove the file before saving.',
+      footerNote: 'These settings apply only to the selected project.',
+      errorTitle: 'Something went wrong',
+      invalidConfig: 'The .mwgrc settings file for this project is malformed. Fix or delete it first.',
       configErrorTitle: '.mwgrc parse error',
-      loadingState: 'Loading project configuration…',
-      noConfigYet: 'This project has no .mwgrc yet; change an option above and save to create it.',
+      retry: 'Retry',
+      loading: 'Loading…',
     }
 
     const S = {
       page: {
-        maxWidth: '820px',
+        maxWidth: '760px',
         width: '100%',
         display: 'flex',
         flexDirection: 'column',
-        gap: '16px',
+        gap: '14px',
         color: 'var(--dsw-alias-label-primary, inherit)',
         paddingBottom: '16px',
       },
       header: { display: 'flex', flexDirection: 'column', gap: '6px' },
-      titleRow: { display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' },
       h1: { margin: 0, fontSize: '22px', fontWeight: 600, lineHeight: 1.3 },
       subtitle: { margin: 0, fontSize: '14px', color: 'var(--dsw-alias-label-tertiary, #6b7280)', lineHeight: 1.5 },
       card: {
@@ -157,14 +180,16 @@ window.__ModuleLoader__.load({
         flexDirection: 'column',
         gap: '12px',
       },
+      cardHeader: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' },
       cardTitle: { margin: 0, fontSize: '15px', fontWeight: 600, lineHeight: 1.4 },
       cardHint: { margin: 0, fontSize: '13px', color: 'var(--dsw-alias-label-tertiary, #6b7280)', lineHeight: 1.5 },
+      subTitle: { margin: 0, fontSize: '13px', fontWeight: 600, lineHeight: 1.4 },
       row: { display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' },
-      grow: { flex: '1 1 240px', minWidth: 0 },
+      grow: { flex: '1 1 220px', minWidth: 0 },
       input: {
         boxSizing: 'border-box',
         width: '100%',
-        height: '34px',
+        height: '36px',
         padding: '0 10px',
         borderRadius: '8px',
         border: '0.5px solid var(--dsw-alias-settings-card-stroke, rgba(127,127,127,.35))',
@@ -173,33 +198,42 @@ window.__ModuleLoader__.load({
         fontSize: '13px',
         outline: 'none',
       },
+      projectPathText: { fontSize: '12px', color: 'var(--dsw-alias-label-tertiary, #6b7280)', wordBreak: 'break-all', lineHeight: 1.5 },
       mono: { fontSize: '12px', fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace', wordBreak: 'break-all' },
-      statsGrid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: '10px' },
-      stat: {
+      optionCard: (selected, disabled) => ({
+        display: 'flex',
+        alignItems: 'flex-start',
+        gap: '10px',
         padding: '12px 14px',
         borderRadius: '10px',
-        border: '0.5px solid var(--dsw-alias-settings-card-stroke, rgba(127,127,127,.2))',
-        background: 'var(--dsw-alias-bg-module-platform, rgba(127,127,127,.04))',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '4px',
-      },
-      statLabel: { fontSize: '12px', color: 'var(--dsw-alias-label-tertiary, #6b7280)' },
-      statValue: { fontSize: '16px', fontWeight: 600, lineHeight: 1.3 },
+        border: selected
+          ? '1px solid var(--dsw-alias-brand-primary, #2563eb)'
+          : '0.5px solid var(--dsw-alias-settings-card-stroke, rgba(127,127,127,.24))',
+        background: selected ? 'rgba(37,99,235,.08)' : 'transparent',
+        cursor: disabled ? 'not-allowed' : 'pointer',
+        opacity: disabled ? 0.6 : 1,
+      }),
+      radio: { marginTop: '3px', accentColor: 'var(--dsw-alias-brand-primary, #2563eb)', flex: '0 0 auto' },
+      optionText: { display: 'flex', flexDirection: 'column', gap: '3px', minWidth: 0 },
+      optionTitle: { fontSize: '14px', fontWeight: 500, lineHeight: 1.4 },
+      optionDesc: { fontSize: '12px', color: 'var(--dsw-alias-label-tertiary, #6b7280)', lineHeight: 1.5 },
       gateRow: {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
         gap: '16px',
-        padding: '12px 0',
+        padding: '12px 0 0',
         borderTop: '0.5px solid var(--dsw-alias-settings-card-stroke, rgba(127,127,127,.2))',
       },
       gateInfo: { display: 'flex', flexDirection: 'column', gap: '4px', minWidth: 0 },
       gateTitleRow: { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' },
       gateTitle: { fontSize: '14px', fontWeight: 500 },
       gateDesc: { fontSize: '12px', color: 'var(--dsw-alias-label-tertiary, #6b7280)', lineHeight: 1.5 },
-      metaRow: { display: 'flex', flexDirection: 'column', gap: '4px' },
+      metaRow: { display: 'flex', flexDirection: 'column', gap: '8px' },
+      metaItem: { display: 'flex', flexDirection: 'column', gap: '2px' },
       metaLabel: { fontSize: '12px', color: 'var(--dsw-alias-label-tertiary, #6b7280)' },
+      metaValue: { fontSize: '13px', lineHeight: 1.5 },
+      divider: { height: '0.5px', background: 'var(--dsw-alias-settings-card-stroke, rgba(127,127,127,.2))' },
       banner: (tone) => ({
         padding: '10px 12px',
         borderRadius: '10px',
@@ -251,7 +285,8 @@ window.__ModuleLoader__.load({
         whiteSpace: 'pre-wrap',
         wordBreak: 'break-word',
       },
-      detailsSummary: { cursor: 'pointer', fontSize: '13px', color: 'var(--dsw-alias-label-tertiary, #6b7280)', userSelect: 'none' },
+      detailsSummary: { cursor: 'pointer', fontSize: '14px', fontWeight: 600, color: 'var(--dsw-alias-label-primary, inherit)', userSelect: 'none', lineHeight: 1.5 },
+      detailsBody: { display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '12px' },
       footer: { fontSize: '12px', color: 'var(--dsw-alias-label-tertiary, #6b7280)', lineHeight: 1.6 },
     }
 
@@ -324,14 +359,16 @@ window.__ModuleLoader__.load({
       return 'unset'
     }
 
+    function isYearBaseline(value) {
+      return typeof value === 'string' && /^\d{4}$/.test(value)
+    }
+
     function GateRow({ t, title, desc, state, disabled, onToggle }) {
-      const badgeTone = state === 'enabled' ? 'amber' : state === 'disabled' ? 'neutral' : 'neutral'
-      const badgeText = state === 'enabled' ? t('gateEnabled') : state === 'disabled' ? t('gateDisabled') : t('gateUnset')
       return h('div', { style: S.gateRow },
         h('div', { style: S.gateInfo },
           h('div', { style: S.gateTitleRow },
             h('span', { style: S.gateTitle }, title),
-            h('span', { style: S.badge(badgeTone) }, badgeText),
+            h('span', { style: S.badge(state === 'enabled' ? 'amber' : 'neutral') }, state === 'enabled' ? t('gateOn') : t('gateOff')),
           ),
           h('span', { style: S.gateDesc }, desc),
         ),
@@ -342,6 +379,23 @@ window.__ModuleLoader__.load({
           disabled: Boolean(disabled),
           title: disabled ? t('loadingState') : undefined,
         }),
+      )
+    }
+
+    function OptionCard({ name, checked, disabled, onChange, title, desc }) {
+      return h('label', { style: S.optionCard(checked, disabled) },
+        h('input', {
+          type: 'radio',
+          name,
+          checked,
+          disabled,
+          onChange: () => onChange(),
+          style: S.radio,
+        }),
+        h('span', { style: S.optionText },
+          h('span', { style: S.optionTitle }, title),
+          h('span', { style: S.optionDesc }, desc),
+        ),
       )
     }
 
@@ -368,7 +422,7 @@ window.__ModuleLoader__.load({
       const syncBaselineDraft = useCallback((data) => {
         const effective = data && data.effective ? data.effective : null
         const baseline = effective && typeof effective.baseline === 'string' ? effective.baseline : 'widely'
-        if (/^\d{4}$/.test(baseline)) {
+        if (isYearBaseline(baseline)) {
           setBaselineMode('year')
           setBaselineYear(baseline)
         } else {
@@ -467,27 +521,57 @@ window.__ModuleLoader__.load({
         }
       }
 
+      const savedBaseline = status && status.effective && typeof status.effective.baseline === 'string'
+        ? status.effective.baseline
+        : 'widely'
+      const savedBaselineConfigured = Boolean(status && status.effective && status.effective.baselineConfigured)
+      const savedBaselineMode = isYearBaseline(savedBaseline) ? 'year' : savedBaseline
+      const savedBaselineText = isYearBaseline(savedBaseline)
+        ? formatMessage(t('modeYearLabel'), { year: savedBaseline })
+        : savedBaseline === 'newly'
+          ? t('modeNewly')
+          : savedBaseline === 'limited'
+            ? t('modeLimited')
+            : t('modeWidely')
+      const baselineDirty = baselineMode !== 'year' && baselineMode !== savedBaselineMode
+
       const saveBaseline = () => {
-        let target = baselineMode
-        if (baselineMode === 'year') {
-          target = baselineYear.trim()
-          if (!/^(?:baseline\s+)?\d{4}$/i.test(target)) {
-            setError(t('baselineInvalidYear'))
-            return
-          }
+        if (baselineMode === 'year') return
+        mutate({ action: 'set-baseline', value: baselineMode }, t('baselineSaved'))
+      }
+
+      const saveYear = () => {
+        const target = baselineYear.trim()
+        if (!isYearBaseline(target)) {
+          setError(t('yearInvalid'))
+          return
         }
-        mutate({ action: 'set-baseline', value: target }, t('baselineSaved'))
+        mutate({ action: 'set-baseline', value: target }, t('yearSaved'))
+      }
+
+      const onYearChange = (event) => {
+        const value = event.target.value.replace(/[^\d]/g, '').slice(0, 4)
+        setBaselineYear(value)
+        if (value) {
+          setBaselineMode('year')
+        } else if (!isYearBaseline(savedBaseline)) {
+          setBaselineMode(['widely', 'newly', 'limited'].includes(savedBaseline) ? savedBaseline : 'widely')
+        } else {
+          setBaselineMode('year')
+        }
       }
 
       const configError = Boolean(status && status.configError)
       const disabledForWrite = !status || configError || saving
       const rawConfigText = status && status.config ? JSON.stringify(status.config, null, 2) : t('rawConfigEmpty')
+      const yearDirty = isYearBaseline(baselineYear.trim()) && baselineYear.trim() !== (isYearBaseline(savedBaseline) ? savedBaseline : '')
       const gateDefs = [
         {
           id: 'originTrials',
           key: 'allowOriginTrials',
           action: 'set-allow-origin-trials',
           title: t('gateOriginTitle'),
+          shortTitle: t('gateOriginShort'),
           desc: t('gateOriginDesc'),
         },
         {
@@ -495,9 +579,13 @@ window.__ModuleLoader__.load({
           key: 'allowVolatileFeatures',
           action: 'set-allow-volatile-features',
           title: t('gateVolatileTitle'),
+          shortTitle: t('gateVolatileShort'),
           desc: t('gateVolatileDesc'),
         },
       ]
+      const gatesEnabledCount = status && !configError
+        ? gateDefs.filter((spec) => gateStateOf(status, spec.key) === 'enabled').length
+        : 0
 
       const confirmGate = () => {
         if (!pendingGate) return
@@ -511,25 +599,18 @@ window.__ModuleLoader__.load({
         open: true,
         onClose: () => setPendingGate(null),
         closeLabel: t('confirmCancel'),
-        title: formatMessage(pendingGate.next ? t('confirmEnableTitle') : t('confirmDisableTitle'), { gate: pendingGate.spec.title }),
-        description: formatMessage(pendingGate.next ? t('confirmEnableBody') : t('confirmDisableBody'), {
-          key: pendingGate.spec.key,
-          path: status && status.project ? status.project.configPath : '.mwgrc',
-        }),
+        title: formatMessage(pendingGate.next ? t('confirmEnableTitle') : t('confirmDisableTitle'), { gate: pendingGate.spec.shortTitle }),
+        description: pendingGate.next ? t('confirmEnableBody') : t('confirmDisableBody'),
         tone: 'warning',
         footer: h('div', { style: S.row },
           h(Button, { variant: 'ghost', onClick: () => setPendingGate(null), disabled: saving }, t('confirmCancel')),
-          h(Button, { variant: 'primary', onClick: confirmGate, disabled: saving }, t('confirmOk')),
+          h(Button, { variant: 'primary', onClick: confirmGate, disabled: saving }, pendingGate.next ? t('confirmEnableOk') : t('confirmDisableOk')),
         ),
       }) : null
 
       return h('div', { style: S.page },
         h('header', { style: S.header },
-          h('div', { style: S.titleRow },
-            h('h1', { style: S.h1 }, t('title')),
-            status ? h('span', { style: S.badge('neutral') }, `${t('statsPlugin')} v${status.plugin.version}`) : null,
-            status ? h('span', { style: S.badge('neutral') }, `upstream v${status.upstream.version}`) : null,
-          ),
+          h('h1', { style: S.h1 }, t('title')),
           h('p', { style: S.subtitle }, t('subtitle')),
         ),
 
@@ -540,24 +621,21 @@ window.__ModuleLoader__.load({
         notice ? h('div', { style: S.banner('success') }, h('span', null, notice)) : null,
 
         h('section', { style: S.card },
-          h('h2', { style: S.cardTitle }, t('projectTitle')),
-          h('p', { style: S.cardHint }, t('projectHint')),
-          h('div', { style: S.row },
-            h('div', { style: S.grow },
-              h('select', {
-                value: selectedProjectValue,
-                onChange: onSelectProject,
-                style: S.input,
-                'aria-label': t('currentProject'),
-                disabled: loading || saving,
-              },
-                workspaces.length > 0 && !matchedWorkspace ? h('option', { value: '__default__' }, t('projectDefault')) : null,
-                workspaces.length === 0 ? h('option', { value: '__default__' }, t('projectDefault')) : null,
-                workspaces.map((item) => h('option', { key: item.workspaceId || item.path, value: item.path }, `${item.title || item.path} — ${item.path}`)),
-                h('option', { value: '__custom__' }, t('projectCustom')),
-              ),
-            ),
+          h('div', { style: S.cardHeader },
+            h('h2', { style: S.cardTitle }, t('projectTitle')),
             h(Button, { variant: 'outline', size: 'sm', onClick: () => load(status && status.project ? status.project.dir : dir), disabled: loading || saving }, t('refresh')),
+          ),
+          h('select', {
+            value: selectedProjectValue,
+            onChange: onSelectProject,
+            style: S.input,
+            'aria-label': t('projectCurrentLabel'),
+            disabled: loading || saving,
+          },
+            workspaces.length > 0 && !matchedWorkspace ? h('option', { value: '__default__' }, t('projectDefault')) : null,
+            workspaces.length === 0 ? h('option', { value: '__default__' }, t('projectDefault')) : null,
+            workspaces.map((item) => h('option', { key: item.workspaceId || item.path, value: item.path, title: item.path }, item.title || item.path)),
+            h('option', { value: '__custom__' }, t('projectCustom')),
           ),
           customMode ? h('form', { onSubmit: onSubmitPath, style: S.row },
             h('div', { style: S.grow },
@@ -570,88 +648,136 @@ window.__ModuleLoader__.load({
                 disabled: loading || saving,
               }),
             ),
-            h(Button, { type: 'submit', variant: 'primary', size: 'sm', disabled: loading || saving || !dirInput.trim() }, t('load')),
+            h(Button, { type: 'submit', variant: 'primary', size: 'sm', disabled: loading || saving || !dirInput.trim() }, t('open')),
           ) : null,
-          status ? h('div', { style: { ...S.metaRow, gap: '6px' } },
-            h('div', null,
-              h('div', { style: S.metaLabel }, t('currentProject')),
-              h('div', { style: S.mono }, status.project.dir),
-            ),
-            h('div', null,
-              h('div', { style: S.metaLabel }, t('configPath')),
-              h('div', { style: S.mono }, `${status.project.configPath} · ${status.project.configExists ? t('configExists') : t('configMissing')}`),
-            ),
-          ) : h('p', { style: S.cardHint }, loading ? t('loadingState') : ''),
+          status ? h('div', { style: S.projectPathText }, status.project.dir)
+            : h('p', { style: S.cardHint }, loading ? t('loadingState') : ''),
         ),
-
-        status ? h('div', { style: S.statsGrid },
-          h('div', { style: S.stat }, h('span', { style: S.statLabel }, t('statsGuides')), h('span', { style: S.statValue }, String(status.upstream.guideCount))),
-          h('div', { style: S.stat }, h('span', { style: S.statLabel }, t('statsCategories')), h('span', { style: S.statValue }, String(status.upstream.categoryCount))),
-          h('div', { style: S.stat }, h('span', { style: S.statLabel }, t('statsUpstream')), h('span', { style: S.statValue }, `v${status.upstream.version}`)),
-          h('div', { style: S.stat }, h('span', { style: S.statLabel }, t('statsPlugin')), h('span', { style: S.statValue }, `v${status.plugin.version}`)),
-        ) : null,
 
         configError && status ? h('div', { style: S.banner('error') },
           h('span', null, `${t('configErrorTitle')}: ${status.configError}`),
         ) : null,
 
         h('section', { style: S.card },
-          h('h2', { style: S.cardTitle }, t('baselineTitle')),
+          h('div', { style: S.cardHeader },
+            h('h2', { style: S.cardTitle }, t('baselineTitle')),
+            status && !configError ? h('span', { style: S.badge('neutral') }, `${t('savedPrefix')}${savedBaselineText}${savedBaselineConfigured ? '' : t('savedDefaultSuffix')}`) : null,
+          ),
           h('p', { style: S.cardHint }, t('baselineHint')),
-          h('div', { style: S.row },
-            h('div', { style: { ...S.grow, maxWidth: '260px' } },
-              h('select', {
-                value: baselineMode,
-                onChange: (event) => setBaselineMode(event.target.value),
-                style: S.input,
-                disabled: disabledForWrite,
-                'aria-label': t('baselineTitle'),
-              },
-                h('option', { value: 'widely' }, t('baselineWidely')),
-                h('option', { value: 'newly' }, t('baselineNewly')),
-                h('option', { value: 'limited' }, t('baselineLimited')),
-                h('option', { value: 'year' }, t('baselineYear')),
+          status && !configError ? h('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px' } },
+            h(OptionCard, {
+              name: 'mwg-baseline-option',
+              checked: baselineMode === 'widely',
+              disabled: disabledForWrite || loading,
+              onChange: () => setBaselineMode('widely'),
+              title: t('modeWidely'),
+              desc: t('modeWidelyDesc'),
+            }),
+            h(OptionCard, {
+              name: 'mwg-baseline-option',
+              checked: baselineMode === 'newly',
+              disabled: disabledForWrite || loading,
+              onChange: () => setBaselineMode('newly'),
+              title: t('modeNewly'),
+              desc: t('modeNewlyDesc'),
+            }),
+            h(OptionCard, {
+              name: 'mwg-baseline-option',
+              checked: baselineMode === 'limited',
+              disabled: disabledForWrite || loading,
+              onChange: () => setBaselineMode('limited'),
+              title: t('modeLimited'),
+              desc: t('modeLimitedDesc'),
+            }),
+            baselineMode === 'year' ? h('p', { style: S.cardHint }, formatMessage(t('baselineYearActiveHint'), { year: baselineYear || savedBaseline })) : null,
+            h('div', { style: S.row },
+              h(Button, {
+                variant: 'primary',
+                size: 'sm',
+                onClick: saveBaseline,
+                disabled: disabledForWrite || loading || !baselineDirty,
+              }, t('baselineApply')),
+            ),
+          ) : h('p', { style: S.cardHint }, loading ? t('loadingState') : t('invalidConfig')),
+        ),
+
+        h('section', { style: { ...S.card, paddingTop: '14px', paddingBottom: '14px' } },
+          h('details', null,
+            h('summary', { style: S.detailsSummary },
+              t('gatesTitle'),
+              status && !configError && gatesEnabledCount > 0
+                ? h('span', { style: { ...S.badge('amber'), marginLeft: '8px' } }, formatMessage(t('gatesOnCount'), { count: gatesEnabledCount }))
+                : null,
+            ),
+            h('div', { style: S.detailsBody },
+              h('p', { style: S.cardHint }, t('gatesHint')),
+              status && !configError ? gateDefs.map((spec) => h(GateRow, {
+                key: spec.id,
+                t,
+                title: spec.title,
+                desc: spec.desc,
+                state: gateStateOf(status, spec.key),
+                disabled: disabledForWrite || loading,
+                onToggle: (next) => {
+                  setNotice('')
+                  setError('')
+                  setPendingGate({ spec, next })
+                },
+              })) : h('p', { style: S.cardHint }, loading ? t('loadingState') : t('invalidConfig')),
+            ),
+          ),
+        ),
+
+        h('section', { style: { ...S.card, paddingTop: '14px', paddingBottom: '14px' } },
+          h('details', null,
+            h('summary', { style: S.detailsSummary }, t('advancedTitle')),
+            h('div', { style: S.detailsBody },
+              status ? h('div', { style: S.metaRow },
+                h('div', { style: S.metaItem },
+                  h('span', { style: S.metaLabel }, t('infoProjectPath')),
+                  h('span', { style: S.mono }, status.project.dir),
+                ),
+                h('div', { style: S.metaItem },
+                  h('span', { style: S.metaLabel }, t('infoConfigPath')),
+                  h('span', { style: S.mono }, `${status.project.configPath} · ${status.project.configExists ? t('infoConfigExists') : t('infoConfigMissing')}`),
+                ),
+                h('div', { style: S.metaItem },
+                  h('span', { style: S.metaLabel }, t('infoVersion')),
+                  h('span', { style: S.metaValue }, formatMessage(t('versionText'), { plugin: status.plugin.version, upstream: status.upstream.version })),
+                ),
+                h('div', { style: S.metaItem },
+                  h('span', { style: S.metaLabel }, t('infoCatalog')),
+                  h('span', { style: S.metaValue }, formatMessage(t('catalogText'), { guides: status.upstream.guideCount, categories: status.upstream.categoryCount })),
+                ),
+              ) : null,
+              h('div', { style: S.divider }),
+              h('h3', { style: S.subTitle }, t('yearTitle')),
+              h('p', { style: S.cardHint }, t('yearHint')),
+              h('div', { style: S.row },
+                h('div', { style: { ...S.grow, maxWidth: '180px' } },
+                  h('input', {
+                    value: baselineYear,
+                    onChange: onYearChange,
+                    placeholder: t('yearPlaceholder'),
+                    inputMode: 'numeric',
+                    style: S.input,
+                    disabled: disabledForWrite || loading,
+                    'aria-label': t('yearTitle'),
+                  }),
+                ),
+                h(Button, {
+                  variant: 'outline',
+                  size: 'sm',
+                  onClick: saveYear,
+                  disabled: disabledForWrite || loading || !yearDirty,
+                }, t('yearApply')),
+              ),
+              h('div', { style: S.metaItem },
+                h('span', { style: S.metaLabel }, t('rawConfigTitle')),
+                h('pre', { style: S.pre }, rawConfigText),
               ),
             ),
-            baselineMode === 'year' ? h('div', { style: { ...S.grow, maxWidth: '180px' } },
-              h('input', {
-                value: baselineYear,
-                onChange: (event) => setBaselineYear(event.target.value.replace(/[^\d]/g, '').slice(0, 4)),
-                placeholder: t('baselineYearPlaceholder'),
-                inputMode: 'numeric',
-                style: S.input,
-                disabled: disabledForWrite,
-              }),
-            ) : null,
-            h(Button, { variant: 'primary', size: 'sm', onClick: saveBaseline, disabled: disabledForWrite || loading }, t('baselineApply')),
           ),
-        ),
-
-        h('section', { style: S.card },
-          h('h2', { style: S.cardTitle }, t('gatesTitle')),
-          h('p', { style: S.cardHint }, t('gatesHint')),
-          status && !status.configError ? gateDefs.map((spec, index) => h('div', { key: spec.id, style: index === 0 ? { marginTop: '2px' } : undefined },
-            h(GateRow, {
-              t,
-              title: spec.title,
-              desc: spec.desc,
-              state: gateStateOf(status, spec.key),
-              disabled: disabledForWrite || loading,
-              onToggle: (next) => {
-                setNotice('')
-                setError('')
-                setPendingGate({ spec, next })
-              },
-            }),
-          )) : h('p', { style: S.cardHint }, loading ? t('loadingState') : t('invalidConfig')),
-        ),
-
-        h('section', { style: { ...S.card, paddingTop: '12px', paddingBottom: '12px' } },
-          h('details', null,
-            h('summary', { style: S.detailsSummary }, t('rawConfigTitle')),
-            h('pre', { style: { ...S.pre, marginTop: '10px' } }, rawConfigText),
-          ),
-          status && !status.project.configExists ? h('p', { style: S.cardHint }, t('noConfigYet')) : null,
         ),
 
         h('footer', { style: S.footer }, t('footerNote')),

@@ -179,7 +179,7 @@ try {
 
   const status0 = await configTool.execute({ action: 'status' }, cfgExec)
   assert.equal(status0.ok, true)
-  assert.equal(status0.plugin.version, '0.2.0')
+  assert.equal(status0.plugin.version, '0.2.1')
   assert.equal(status0.upstream.version, '1.0.4')
   assert.ok(status0.upstream.guideCount > 200)
   assert.ok(status0.upstream.categoryCount > 5)
@@ -190,7 +190,7 @@ try {
   assert.equal(status0.effective.allowOriginTrials, 'unset')
   assert.equal(status0.effective.allowVolatileFeatures, 'unset')
   const statusText = configTool.output.render({}, status0)[0].text
-  assert.ok(statusText.includes('Modern Web Guidance 0.2.0'))
+  assert.ok(statusText.includes('Modern Web Guidance 0.2.1'))
   assert.ok(statusText.includes('set-allow-origin-trials') || statusText.includes('/modern-web allow-origin-trials confirm'))
 
   // Existing unknown keys must survive a Baseline write.
@@ -216,7 +216,7 @@ try {
   // Slash command: human-only confirmation enforced.
   const cmdStatus = await modernWebCommand.handler({ rawInput: 'status', agent: cfgExec.agent })
   assert.equal(cmdStatus.kind, 'success')
-  assert.ok(cmdStatus.text.includes('Modern Web Guidance 插件 v0.2.0'))
+  assert.ok(cmdStatus.text.includes('Modern Web Guidance 插件 v0.2.1'))
   const noConfirm = await modernWebCommand.handler({ rawInput: 'allow-origin-trials', agent: cfgExec.agent })
   assert.equal(noConfirm.kind, 'error')
   assert.ok(noConfirm.text.includes('/modern-web allow-origin-trials confirm'))
@@ -332,5 +332,11 @@ assert.equal(clientSlots[0].options.id, 'modern-web-guidance')
 assert.equal(typeof clientSlots[0].component, 'function')
 assert.equal(typeof clientSlots[0].options.inject().hooks.workspaceSnapshot.getSnapshot, 'function')
 console.log('client bundle registered settings.section:', clientSlots[0].options.id)
+// Simplified visual page copy: plain-language range cards, collapsed advanced sections.
+assert.ok(clientSource.includes("modeWidely: '稳妥（推荐）'"))
+assert.ok(clientSource.includes("gatesTitle: '高级选项：允许使用实验性新功能'"))
+assert.ok(clientSource.includes("advancedTitle: '高级信息（一般不用看）'"))
+assert.equal(clientSource.includes("baselineTitle: 'Baseline 目标'"), false)
+console.log('client simplified UI copy verified')
 
 console.log('ALL SMOKE TESTS PASSED')
